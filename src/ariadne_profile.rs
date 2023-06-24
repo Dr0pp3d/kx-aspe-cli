@@ -136,7 +136,7 @@ impl AriadneProfile {
         )?;
         payload.set_claim(
             "http://ariadne.id/claims",
-            Some(josekit::Value::String(self.claims.join(","))),
+            Some(josekit::Value::String(json::stringify(self.claims.to_owned()))),
         )?;
 
         let signer = EddsaJwsAlgorithm::Eddsa.signer_from_jwk(&keypair.to_jwk_private_key());
@@ -284,7 +284,7 @@ impl fmt::Display for AriadneProfile {
         for claim in &self.claims {
             writeln!(f, "    {}", claim)?;
         }
-
+        
         if self.aspe_uri.is_some() {
             writeln!(
                 f,
