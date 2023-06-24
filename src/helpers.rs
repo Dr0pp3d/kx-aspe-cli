@@ -34,10 +34,13 @@ pub fn prompt_key() -> Result<Option<SecretKey>, HelperError> {
             let key = SecretKey::generate(KeyType::Ed25519, None);
 
             let key = key?;
-            
+
             println!("Your profile has a unique cryptographic key, which you will need every time you want to export or upload your profile to a server.");
             println!("Here is your private key:");
-            println!("\n{}\n", BASE64_NOPAD.encode(&key.keypair.as_ref().unwrap().to_der_private_key().to_vec()));
+            println!(
+                "\n{}\n",
+                BASE64_NOPAD.encode(&key.keypair.as_ref().unwrap().to_der_private_key().to_vec())
+            );
             println!("Treat it as a secure password, never share it with anyone!");
             println!("You are strongly recommended to store this using a password manager.");
             println!("If you lose the key, you will be unable to manage your profile.");

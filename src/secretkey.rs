@@ -1,6 +1,6 @@
 use std::fmt::Debug;
 
-use data_encoding::{BASE64URL_NOPAD, DecodeError, BASE32_NOPAD, BASE64_NOPAD};
+use data_encoding::{DecodeError, BASE32_NOPAD, BASE64URL_NOPAD, BASE64_NOPAD};
 use josekit::{
     jwk::{self, alg::ed::EdKeyPair},
     JoseError,
@@ -74,9 +74,7 @@ impl SecretKey {
                     Some(x) => x,
                     None => prompt_private_key_der().unwrap(),
                 };
-                jwk::alg::ed::EdKeyPair::from_der(
-                    BASE64_NOPAD.decode(der_encoded_key.as_bytes())?,
-                )?
+                jwk::alg::ed::EdKeyPair::from_der(BASE64_NOPAD.decode(der_encoded_key.as_bytes())?)?
             }
         };
 
@@ -89,9 +87,7 @@ impl SecretKey {
         Ok(kp)
     }
 
-    pub fn get_fingerprint_uri(
-        &self,
-    ) -> String {
+    pub fn get_fingerprint_uri(&self) -> String {
         format!("aspfpr:{}", self.fingerprint)
     }
 }

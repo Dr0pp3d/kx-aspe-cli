@@ -136,7 +136,9 @@ impl AriadneProfile {
         )?;
         payload.set_claim(
             "http://ariadne.id/claims",
-            Some(josekit::Value::String(json::stringify(self.claims.to_owned()))),
+            Some(josekit::Value::String(json::stringify(
+                self.claims.to_owned(),
+            ))),
         )?;
 
         let signer = EddsaJwsAlgorithm::Eddsa.signer_from_jwk(&keypair.to_jwk_private_key());
@@ -199,19 +201,24 @@ impl AriadneProfile {
         dry_run: bool,
     ) -> Result<Option<AspeIdentifier>, ProfileUploadError> {
         let request_jwt = self.generate_request_jws(keypair, RequestAction::Create)?;
-        
+
         if dry_run {
             println!("{}", request_jwt);
-            return Ok(None)
+            return Ok(None);
         }
 
-        aspe_request::post_jws_to_domain(RequestAction::Create, request_jwt, domain.clone()).await?;
+        aspe_request::post_jws_to_domain(RequestAction::Create, request_jwt, domain.clone())
+            .await?;
         let aspe_uri = AspeIdentifier::new(domain, compute_edkeypair_fingerprint(keypair));
         Ok(Some(aspe_uri))
     }
 
     /// Upload a [AriadneProfile] to an ASPE server using its ASPE URI
-    pub async fn upload(&self, keypair: &EdKeyPair, dry_run: bool) -> Result<(), ProfileUploadError> {
+    pub async fn upload(
+        &self,
+        keypair: &EdKeyPair,
+        dry_run: bool,
+    ) -> Result<(), ProfileUploadError> {
         let aspe_uri = self
             .aspe_uri
             .as_ref()
@@ -221,7 +228,7 @@ impl AriadneProfile {
 
         if dry_run {
             println!("{}", request_jwt);
-            return Ok(())
+            return Ok(());
         }
 
         Ok(
@@ -245,9 +252,9 @@ impl AriadneProfile {
 
         if dry_run {
             println!("{}", request_jwt);
-            return Ok(())
+            return Ok(());
         }
-        
+
         Ok(
             aspe_request::post_jws_to_aspe_uri(RequestAction::Delete, request_jwt, aspe_uri)
                 .await?,
@@ -284,7 +291,7 @@ impl fmt::Display for AriadneProfile {
         for claim in &self.claims {
             writeln!(f, "    {}", claim)?;
         }
-        
+
         if self.aspe_uri.is_some() {
             writeln!(
                 f,

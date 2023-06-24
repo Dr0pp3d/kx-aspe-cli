@@ -62,14 +62,12 @@ pub fn init(matches: &ArgMatches) -> Result<(), CommandError> {
         println!("A profile named \"{}\" already exists.", id);
         println!("To overwrite \"{}\", please use the \"--force\" flag.", id);
         println!("To create a new profile, use the \"--profile NAME\" parameter.");
-        return Err(CommandError::ProfileAlreadyExists)
+        return Err(CommandError::ProfileAlreadyExists);
     }
 
     let key = helpers::prompt_key()?;
 
-    let name: String = Input::new()
-        .with_prompt("Profile name")
-        .interact_text()?;
+    let name: String = Input::new().with_prompt("Profile name").interact_text()?;
 
     let description: String = Input::new()
         .with_prompt("Profile description (optional)")
@@ -345,12 +343,12 @@ pub async fn upload(matches: &ArgMatches) -> Result<(), CommandError> {
                 .unwrap();
 
             let aspe_uri = profile.upload_new(domain, &profile_kp, dry_run).await?;
-            
+
             if !dry_run {
                 let aspe_uri = aspe_uri.unwrap();
                 println!("Profile uploaded!");
                 println!("Your ASPE URI: {}", aspe_uri);
-    
+
                 profile.aspe_uri = Some(aspe_uri);
                 Filesystem::save_profile(&profile)?;
                 println!("Profile URI saved!");
