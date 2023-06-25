@@ -20,7 +20,6 @@ data-encoding = "2.4.0"
 dialoguer = "0.10.3"
 dirs = "5.0.0"
 josekit = "0.8.3"
-json = "0.12.4"
 owo-colors = { version = "3.5.0", features = ["supports-colors"] }
 reqwest = "0.11.16"
 rust-argon2 = "1.0.0"

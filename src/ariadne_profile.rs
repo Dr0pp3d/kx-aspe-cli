@@ -136,9 +136,13 @@ impl AriadneProfile {
         )?;
         payload.set_claim(
             "http://ariadne.id/claims",
-            Some(josekit::Value::String(json::stringify(
-                self.claims.to_owned(),
-            ))),
+            Some(josekit::Value::Array(
+                self.claims
+                    .to_owned()
+                    .iter()
+                    .map(|x| josekit::Value::String(x.to_string()))
+                    .collect(),
+            )),
         )?;
 
         let signer = EddsaJwsAlgorithm::Eddsa.signer_from_jwk(&keypair.to_jwk_private_key());
