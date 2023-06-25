@@ -1,0 +1,11 @@
+pipeline:
+  test:
+    image: rust:1.69
+    commands:
+      - apt-get update
+      - apt-get install -y clang llvm pkg-config nettle-dev
+      - rustup component add clippy rustfmt
+      - cargo check
+      - cargo fmt --all -- --check
+      - cargo clippy
+      - cargo test
