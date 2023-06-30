@@ -1,12 +1,14 @@
 use std::fmt::Debug;
 
-use data_encoding::{DecodeError, BASE32_NOPAD, BASE64URL_NOPAD, BASE64_NOPAD};
+use data_encoding::{DecodeError, BASE32_NOPAD, BASE64_NOPAD};
 use josekit::{
     jwk::{self, alg::ed::EdKeyPair},
     JoseError,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha512};
+
+use json::object;
 
 use crate::{helpers::prompt_private_key_der, KeyType};
 
@@ -54,7 +56,7 @@ impl SecretKey {
             KeyType::Undefined => return Err(SecretKeyError::UndefinedKeyType),
         };
 
-        let fingerprint = compute_edkeypair_fingerprint(&keypair);
+        let fingerprint = compute_edkeypair_fingerprint(&keypair).unwrap();
 
         Ok(SecretKey {
             keypair: Some(keypair),
@@ -78,7 +80,7 @@ impl SecretKey {
             }
         };
 
-        let kp_fingerprint = compute_edkeypair_fingerprint(&kp);
+        let kp_fingerprint = compute_edkeypair_fingerprint(&kp).unwrap();
 
         if kp_fingerprint.ne(&self.fingerprint) {
             return Err(SecretKeyError::FingerprintMismatch);
@@ -92,15 +94,29 @@ impl SecretKey {
     }
 }
 
-pub fn compute_edkeypair_fingerprint(kp: &EdKeyPair) -> String {
-    let pk = kp.to_jwk_public_key();
-    let kp_str = pk.parameter("x").unwrap().as_str().unwrap();
-    let key_bytes = BASE64URL_NOPAD.decode(kp_str.as_bytes());
+pub fn compute_edkeypair_fingerprint(kp: &EdKeyPair) -> Option<String> {
+    let key = kp.to_jwk_public_key();
+    let mut jwk_thumbprint_object = object! {
+        crv: key.parameter("crv").unwrap().as_str(),
+        kty: key.parameter("kty").unwrap().as_str(),
+        x: key.parameter("x").unwrap().as_str(),
+    };
+
+    if key.parameter("kty").unwrap().as_str() == Some("EC") {
+        match jwk_thumbprint_object.insert("y", key.parameter("y").unwrap().as_str()) {
+            Ok(_) => {}
+            Err(_) => return None,
+        };
+    }
+
+    let jwk_thumbprint_object_str = json::stringify(jwk_thumbprint_object);
+    let jwk_thumbprint_object_bytes = jwk_thumbprint_object_str.as_bytes();
+
     let mut hasher = Sha512::new();
-    hasher.update(key_bytes.as_ref().unwrap());
-    let key_hash: [u8; 64] = hasher.finalize().into();
-    let fp_bytes = &key_hash[0..16];
-    BASE32_NOPAD.encode(fp_bytes)
+    hasher.update(jwk_thumbprint_object_bytes);
+    let jwk_thumbprint_hash: [u8; 64] = hasher.finalize().into();
+    let jwk_fingerprint_hash = &jwk_thumbprint_hash[0..16];
+    Some(BASE32_NOPAD.encode(jwk_fingerprint_hash))
 }
 
 #[cfg(test)]
@@ -109,7 +125,7 @@ mod tests {
 
     static TEST_KEY_DATA: &str =
         r###"MC4CAQAwBQYDK2VwBCIEIP3BQro3yMfwuf0HUTP9yz2H9BS4AIozIqEYUFPzwsMx"###;
-    static TEST_KEY_ID: &str = "B7E7FFLFJNK7ZO2OVRGJFH6UBY";
+    static TEST_KEY_ID: &str = "QPRGVPJNWDXH4ESK2RYDTZJLTE";
 
     #[test]
     fn test_compute_edkeypair_fingerprint() {
@@ -122,6 +138,9 @@ mod tests {
         assert!(kp.is_ok());
 
         let kp = kp.unwrap();
-        assert_eq!(compute_edkeypair_fingerprint(&kp), TEST_KEY_ID.to_string());
+        assert_eq!(
+            compute_edkeypair_fingerprint(&kp),
+            Some(TEST_KEY_ID.to_string())
+        );
     }
 }

@@ -213,7 +213,7 @@ impl AriadneProfile {
 
         aspe_request::post_jws_to_domain(RequestAction::Create, request_jwt, domain.clone())
             .await?;
-        let aspe_uri = AspeIdentifier::new(domain, compute_edkeypair_fingerprint(keypair));
+        let aspe_uri = AspeIdentifier::new(domain, compute_edkeypair_fingerprint(keypair).unwrap());
         Ok(Some(aspe_uri))
     }
 
