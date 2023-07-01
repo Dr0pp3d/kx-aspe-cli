@@ -1,4 +1,5 @@
 use clap::ArgMatches;
+use data_encoding::BASE64_NOPAD;
 use dialoguer::{Confirm, Input};
 use owo_colors::OwoColorize;
 
@@ -66,6 +67,22 @@ pub fn init(matches: &ArgMatches) -> Result<(), CommandError> {
     }
 
     let key = helpers::prompt_key()?;
+
+    println!(
+        "{}",
+        BASE64_NOPAD.encode(&key.keypair.as_ref().unwrap().to_der_private_key().to_vec())
+    );
+    println!("{}", &key.fingerprint);
+
+    println!("You will now secure your key with a strong password.");
+
+    let password = helpers::prompt_new_password();
+
+    if password.is_none() {
+        println!("A password is required!");
+    }
+
+    let key = key.encrypt_key(&password.unwrap())?;
 
     let name: String = Input::new().with_prompt("Profile name").interact_text()?;
 
@@ -200,10 +217,10 @@ pub fn set_key(matches: &ArgMatches) -> Result<(), CommandError> {
 
     let new_key = helpers::prompt_key()?;
 
-    if new_key.is_none() {
-        println!("No key was generated or imported.");
-        return Ok(());
-    }
+    // if new_key.is_none() {
+    //     println!("No key was generated or imported.");
+    //     return Ok(());
+    // }
 
     let mut profile: AriadneProfile = Filesystem::load_profile(&profile_id)?;
 
@@ -282,9 +299,14 @@ pub fn generate_proof(matches: &ArgMatches) -> Result<(), CommandError> {
 
     let profile: AriadneProfile = Filesystem::load_profile(&id)?;
 
-    if profile.key.is_none() {
-        println!("Profile has no key. Generate one by running \'kx-aspe set key\'.");
-    }
+    // if profile.key.is_none() {
+    //     println!("Profile has no key. Generate one by running \'kx-aspe set key\'.");
+    // }
+
+    // if profile.key.keypair.is_none() {
+    //     let password = helpers::prompt_new_password();
+    //     profile.key = profile.key.decrypt_key(&password.unwrap())?
+    // }
 
     println!(
         "{} {}",
@@ -319,16 +341,27 @@ pub async fn upload(matches: &ArgMatches) -> Result<(), CommandError> {
 
     let mut profile: AriadneProfile = Filesystem::load_profile(&id)?;
 
-    if profile.key.is_none() {
-        println!("Profile has no key. Generate one by running \'kx-aspe set key\'.");
-        return Ok(());
+    // if profile.key.is_none() {
+    //     println!("Profile has no key. Generate one by running \'kx-aspe set key\'.");
+    //     return Ok(());
+    // }
+
+    if profile.key.keypair.is_none() {
+        let password = helpers::prompt_password();
+        profile.key = profile.key.decrypt_key(&password.unwrap())?
     }
 
-    let profile_kp = profile.key.as_ref().unwrap().get_keypair_from_der(None)?;
+    // let keypair = match profile.key.keypair {
+    //     Some(x) => x,
+    //     None => {
+    //     }
+    // }
+
+    // let profile_kp = profile.key.get_keypair_from_der(None)?;
 
     match profile.aspe_uri {
         Some(_) => {
-            profile.upload(&profile_kp, dry_run).await?;
+            profile.upload(dry_run).await?;
 
             if !dry_run {
                 println!("Profile uploaded!");
@@ -342,7 +375,7 @@ pub async fn upload(matches: &ArgMatches) -> Result<(), CommandError> {
                 .interact_text()
                 .unwrap();
 
-            let aspe_uri = profile.upload_new(domain, &profile_kp, dry_run).await?;
+            let aspe_uri = profile.upload_new(domain, dry_run).await?;
 
             if !dry_run {
                 let aspe_uri = aspe_uri.unwrap();
@@ -371,21 +404,24 @@ pub async fn delete_from_server(matches: &ArgMatches) -> Result<(), CommandError
         .to_owned()
         .gt(&0);
 
-    let profile: AriadneProfile = Filesystem::load_profile(&id)?;
+    let mut profile: AriadneProfile = Filesystem::load_profile(&id)?;
 
     if profile.aspe_uri.is_none() {
         println!("Profile has no ASPE URI. This profile has probably not been uploaded yet.");
         return Ok(());
     }
 
-    if profile.key.is_none() {
-        println!("Profile has no key. Generate one by running \'kx-aspe set key\'.");
-        return Ok(());
+    // if profile.key.is_none() {
+    //     println!("Profile has no key. Generate one by running \'kx-aspe set key\'.");
+    //     return Ok(());
+    // }
+
+    if profile.key.keypair.is_none() {
+        let password = helpers::prompt_password();
+        profile.key = profile.key.decrypt_key(&password.unwrap())?
     }
 
-    let profile_kp = profile.key.as_ref().unwrap().get_keypair_from_der(None)?;
-
-    profile.delete_from_server(&profile_kp, dry_run).await?;
+    profile.delete_from_server(dry_run).await?;
 
     if !dry_run {
         println!("Profile deleted from server!");

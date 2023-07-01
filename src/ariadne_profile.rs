@@ -2,7 +2,6 @@ use std::fmt;
 use std::time::SystemTime;
 
 use bcrypt::{hash, DEFAULT_COST};
-use josekit::jwk::alg::ed::EdKeyPair;
 use josekit::{
     jws::{alg::eddsa::EddsaJwsAlgorithm, JwsHeader},
     jwt::{self, JwtPayload},
@@ -27,7 +26,7 @@ pub struct AriadneProfile {
     pub name: Option<String>,
     pub description: Option<String>,
     pub claims: Vec<String>,
-    pub key: Option<SecretKey>,
+    pub key: SecretKey,
 }
 
 /// The format used to upload [AriadneProfile]
@@ -79,22 +78,12 @@ pub enum ProfileUploadError {
 impl AriadneProfile {
     /// Generate a direct proof to the key's identifier
     pub fn generate_direct_proof(&self) -> Result<String, ProfileError> {
-        Ok(self
-            .key
-            .as_ref()
-            .ok_or(ProfileError::KeyNotFound)?
-            .get_fingerprint_uri())
+        Ok(self.key.get_fingerprint_uri())
     }
 
     /// Generate a [bcrypt]-hashed proof to the key's identifier
     pub fn generate_bcrypt_proof(&self) -> Result<String, ProfileError> {
-        Ok(hash(
-            self.key
-                .as_ref()
-                .ok_or(ProfileError::KeyNotFound)?
-                .get_fingerprint_uri(),
-            DEFAULT_COST,
-        )?)
+        Ok(hash(self.key.get_fingerprint_uri(), DEFAULT_COST)?)
     }
 
     /// Generate a [argon2]-hashed proof to the key's identifier
@@ -102,23 +91,25 @@ impl AriadneProfile {
         let salt = b"randomsalt";
         let config = argon2::Config::default();
         Ok(argon2::hash_encoded(
-            self.key
-                .as_ref()
-                .ok_or(ProfileError::KeyNotFound)?
-                .get_fingerprint_uri()
-                .as_bytes(),
+            self.key.get_fingerprint_uri().as_bytes(),
             salt,
             &config,
         )?)
     }
 
     /// Generate the JWS that represents the [AriadneProfile]
-    pub fn generate_profile_jws(&self, keypair: &EdKeyPair) -> Result<String, ProfileError> {
-        let sk = self.key.as_ref().ok_or(ProfileError::KeyNotFound)?;
+    pub fn generate_profile_jws(&self) -> Result<String, ProfileError> {
+        if self.key.keypair.is_none() {
+            return Err(ProfileError::SecretKey(
+                SecretKeyError::UnencryptedKeypairMissing,
+            ));
+        }
+
+        let keypair = self.key.keypair.as_ref().unwrap();
 
         let mut header = JwsHeader::new();
         header.set_token_type("JWT");
-        header.set_key_id(sk.fingerprint.clone());
+        header.set_key_id(self.key.fingerprint.clone());
         header.set_jwk(keypair.to_jwk_public_key());
 
         let mut payload = JwtPayload::new();
@@ -153,14 +144,19 @@ impl AriadneProfile {
     /// Generate the JWS to upload to the ASPE server
     pub fn generate_request_jws(
         &self,
-        keypair: &EdKeyPair,
         action: RequestAction,
     ) -> Result<String, ProfileUploadError> {
-        let sk = self.key.as_ref().ok_or(ProfileError::KeyNotFound)?;
+        if self.key.keypair.is_none() {
+            return Err(ProfileUploadError::SecretKey(
+                SecretKeyError::UnencryptedKeypairMissing,
+            ));
+        }
+
+        let keypair = self.key.keypair.as_ref().unwrap();
 
         let mut header = JwsHeader::new();
         header.set_token_type("JWT");
-        header.set_key_id(sk.fingerprint.clone());
+        header.set_key_id(self.key.fingerprint.clone());
         header.set_jwk(keypair.to_jwk_public_key());
 
         let mut payload = JwtPayload::new();
@@ -182,7 +178,7 @@ impl AriadneProfile {
 
         match action {
             RequestAction::Create | RequestAction::Update => {
-                let jwt_inner = self.generate_profile_jws(keypair)?;
+                let jwt_inner = self.generate_profile_jws()?;
 
                 payload.set_claim(
                     "http://ariadne.id/profile_jws",
@@ -201,10 +197,17 @@ impl AriadneProfile {
     pub async fn upload_new(
         &self,
         domain: String,
-        keypair: &EdKeyPair,
         dry_run: bool,
     ) -> Result<Option<AspeIdentifier>, ProfileUploadError> {
-        let request_jwt = self.generate_request_jws(keypair, RequestAction::Create)?;
+        if self.key.keypair.is_none() {
+            return Err(ProfileUploadError::SecretKey(
+                SecretKeyError::UnencryptedKeypairMissing,
+            ));
+        }
+
+        let keypair = self.key.keypair.as_ref().unwrap();
+
+        let request_jwt = self.generate_request_jws(RequestAction::Create)?;
 
         if dry_run {
             println!("{}", request_jwt);
@@ -218,17 +221,19 @@ impl AriadneProfile {
     }
 
     /// Upload a [AriadneProfile] to an ASPE server using its ASPE URI
-    pub async fn upload(
-        &self,
-        keypair: &EdKeyPair,
-        dry_run: bool,
-    ) -> Result<(), ProfileUploadError> {
+    pub async fn upload(&self, dry_run: bool) -> Result<(), ProfileUploadError> {
+        if self.key.keypair.is_none() {
+            return Err(ProfileUploadError::SecretKey(
+                SecretKeyError::UnencryptedKeypairMissing,
+            ));
+        }
+
         let aspe_uri = self
             .aspe_uri
             .as_ref()
             .ok_or(ProfileUploadError::ProfileError(ProfileError::KeyNotFound))?;
 
-        let request_jwt = self.generate_request_jws(keypair, RequestAction::Update)?;
+        let request_jwt = self.generate_request_jws(RequestAction::Update)?;
 
         if dry_run {
             println!("{}", request_jwt);
@@ -242,17 +247,19 @@ impl AriadneProfile {
     }
 
     /// Delete an [AriadneProfile] from an ASPE server
-    pub async fn delete_from_server(
-        &self,
-        keypair: &EdKeyPair,
-        dry_run: bool,
-    ) -> Result<(), ProfileUploadError> {
+    pub async fn delete_from_server(&self, dry_run: bool) -> Result<(), ProfileUploadError> {
+        if self.key.keypair.is_none() {
+            return Err(ProfileUploadError::SecretKey(
+                SecretKeyError::UnencryptedKeypairMissing,
+            ));
+        }
+
         let aspe_uri = self
             .aspe_uri
             .as_ref()
             .ok_or(ProfileUploadError::ProfileError(ProfileError::KeyNotFound))?;
 
-        let request_jwt = self.generate_request_jws(keypair, RequestAction::Delete)?;
+        let request_jwt = self.generate_request_jws(RequestAction::Delete)?;
 
         if dry_run {
             println!("{}", request_jwt);
@@ -306,16 +313,8 @@ impl fmt::Display for AriadneProfile {
         }
 
         writeln!(f, "  {}", "Key:".bold())?;
-        if self.key.is_some() {
-            writeln!(
-                f,
-                "    Key type: {:?}",
-                &self.key.as_ref().unwrap().key_type
-            )?;
-            write!(f, "    Id: {}", &self.key.as_ref().unwrap().fingerprint)?;
-        } else {
-            write!(f, "    No key found")?;
-        }
+        writeln!(f, "    Key type: {:?}", &self.key.key_type)?;
+        write!(f, "    Id: {}", &self.key.fingerprint)?;
 
         write!(f, "")
     }

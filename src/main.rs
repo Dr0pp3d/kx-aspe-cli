@@ -8,6 +8,7 @@ mod aspe_identifier;
 mod aspe_request;
 mod commands;
 mod constants;
+mod encryptedsecretkey;
 mod filesystem;
 mod helpers;
 mod secretkey;
