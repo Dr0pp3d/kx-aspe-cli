@@ -1,5 +1,4 @@
 use clap::ArgMatches;
-use data_encoding::BASE64_NOPAD;
 use dialoguer::{Confirm, Input};
 use owo_colors::OwoColorize;
 
@@ -67,12 +66,6 @@ pub fn init(matches: &ArgMatches) -> Result<(), CommandError> {
     }
 
     let key = helpers::prompt_key()?;
-
-    println!(
-        "{}",
-        BASE64_NOPAD.encode(&key.keypair.as_ref().unwrap().to_der_private_key().to_vec())
-    );
-    println!("{}", &key.fingerprint);
 
     println!("You will now secure your key with a strong password.");
 
