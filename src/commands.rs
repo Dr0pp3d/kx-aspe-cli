@@ -210,11 +210,6 @@ pub fn set_key(matches: &ArgMatches) -> Result<(), CommandError> {
 
     let new_key = helpers::prompt_key()?;
 
-    // if new_key.is_none() {
-    //     println!("No key was generated or imported.");
-    //     return Ok(());
-    // }
-
     let mut profile: AriadneProfile = Filesystem::load_profile(&profile_id)?;
 
     profile.key = new_key;
@@ -292,15 +287,6 @@ pub fn generate_proof(matches: &ArgMatches) -> Result<(), CommandError> {
 
     let profile: AriadneProfile = Filesystem::load_profile(&id)?;
 
-    // if profile.key.is_none() {
-    //     println!("Profile has no key. Generate one by running \'kx-aspe set key\'.");
-    // }
-
-    // if profile.key.keypair.is_none() {
-    //     let password = helpers::prompt_new_password();
-    //     profile.key = profile.key.decrypt_key(&password.unwrap())?
-    // }
-
     println!(
         "{} {}",
         "Direct proof:".bold().underline(),
@@ -334,23 +320,10 @@ pub async fn upload(matches: &ArgMatches) -> Result<(), CommandError> {
 
     let mut profile: AriadneProfile = Filesystem::load_profile(&id)?;
 
-    // if profile.key.is_none() {
-    //     println!("Profile has no key. Generate one by running \'kx-aspe set key\'.");
-    //     return Ok(());
-    // }
-
     if profile.key.keypair.is_none() {
         let password = helpers::prompt_password();
         profile.key = profile.key.decrypt_key(&password.unwrap())?
     }
-
-    // let keypair = match profile.key.keypair {
-    //     Some(x) => x,
-    //     None => {
-    //     }
-    // }
-
-    // let profile_kp = profile.key.get_keypair_from_der(None)?;
 
     match profile.aspe_uri {
         Some(_) => {
@@ -403,11 +376,6 @@ pub async fn delete_from_server(matches: &ArgMatches) -> Result<(), CommandError
         println!("Profile has no ASPE URI. This profile has probably not been uploaded yet.");
         return Ok(());
     }
-
-    // if profile.key.is_none() {
-    //     println!("Profile has no key. Generate one by running \'kx-aspe set key\'.");
-    //     return Ok(());
-    // }
 
     if profile.key.keypair.is_none() {
         let password = helpers::prompt_password();
