@@ -209,6 +209,16 @@ pub fn set_key(matches: &ArgMatches) -> Result<(), CommandError> {
     }
 
     let new_key = helpers::prompt_key()?;
+    
+    println!("You will now secure your key with a strong password.");
+
+    let password = helpers::prompt_new_password();
+
+    if password.is_none() {
+        println!("A password is required!");
+    }
+
+    let new_key = new_key.encrypt_key(&password.unwrap())?;
 
     let mut profile: AriadneProfile = Filesystem::load_profile(&profile_id)?;
 
