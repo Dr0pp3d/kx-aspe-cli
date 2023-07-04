@@ -78,12 +78,12 @@ pub enum ProfileUploadError {
 impl AriadneProfile {
     /// Generate a direct proof to the key's identifier
     pub fn generate_direct_proof(&self) -> Result<String, ProfileError> {
-        Ok(self.key.get_fingerprint_uri())
+        Ok(self.aspe_uri.as_ref().unwrap().to_string())
     }
 
     /// Generate a [bcrypt]-hashed proof to the key's identifier
     pub fn generate_bcrypt_proof(&self) -> Result<String, ProfileError> {
-        Ok(hash(self.key.get_fingerprint_uri(), DEFAULT_COST)?)
+        Ok(hash(self.aspe_uri.as_ref().unwrap().to_string(), DEFAULT_COST)?)
     }
 
     /// Generate a [argon2]-hashed proof to the key's identifier
@@ -91,7 +91,7 @@ impl AriadneProfile {
         let salt = b"randomsalt";
         let config = argon2::Config::default();
         Ok(argon2::hash_encoded(
-            self.key.get_fingerprint_uri().as_bytes(),
+            self.aspe_uri.as_ref().unwrap().to_string().as_bytes(),
             salt,
             &config,
         )?)

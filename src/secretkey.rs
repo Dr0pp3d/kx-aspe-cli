@@ -137,10 +137,6 @@ impl SecretKey {
             key_type: self.key_type,
         })
     }
-
-    pub fn get_fingerprint_uri(&self) -> String {
-        format!("aspfpr:{}", self.fingerprint)
-    }
 }
 
 fn xor_key(key: &mut [u8], hash: &[u8]) -> Vec<u8> {
