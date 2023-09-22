@@ -1,4 +1,4 @@
-pipeline:
+steps:
   test:
     image: rust:1.69
     commands:
