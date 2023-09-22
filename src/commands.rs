@@ -209,7 +209,7 @@ pub fn set_key(matches: &ArgMatches) -> Result<(), CommandError> {
     }
 
     let new_key = helpers::prompt_key()?;
-    
+
     println!("You will now secure your key with a strong password.");
 
     let password = helpers::prompt_new_password();

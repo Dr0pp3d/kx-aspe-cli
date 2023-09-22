@@ -8,7 +8,7 @@ use josekit::{
     JoseError,
 };
 use owo_colors::OwoColorize;
-use scrypt::password_hash::{SaltString, rand_core::OsRng};
+use scrypt::password_hash::{rand_core::OsRng, SaltString};
 use serde::{Deserialize, Serialize};
 
 use crate::aspe_request::RequestAction;
@@ -84,7 +84,10 @@ impl AriadneProfile {
 
     /// Generate a [bcrypt]-hashed proof to the key's identifier
     pub fn generate_bcrypt_proof(&self) -> Result<String, ProfileError> {
-        Ok(hash(self.aspe_uri.as_ref().unwrap().to_string().to_lowercase(), DEFAULT_COST)?)
+        Ok(hash(
+            self.aspe_uri.as_ref().unwrap().to_string().to_lowercase(),
+            DEFAULT_COST,
+        )?)
     }
 
     /// Generate a [argon2]-hashed proof to the key's identifier
@@ -92,7 +95,12 @@ impl AriadneProfile {
         let salt = SaltString::generate(&mut OsRng).to_string();
         let config = argon2::Config::default();
         Ok(argon2::hash_encoded(
-            self.aspe_uri.as_ref().unwrap().to_string().to_lowercase().as_bytes(),
+            self.aspe_uri
+                .as_ref()
+                .unwrap()
+                .to_string()
+                .to_lowercase()
+                .as_bytes(),
             salt.as_bytes(),
             &config,
         )?)
