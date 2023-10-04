@@ -24,7 +24,7 @@ kx-aspe add claim https://domain.tld
 kx-aspe remove claim https://domain.tld
 # Upload your profile to a ASPE server (you will be asked for the domain of the server)
 kx-aspe upload
-# Remove your profile from the ASPE server it was previously uploaded to
+# Delete your profile from the ASPE server it was previously uploaded to
 kx-aspe delete
 # Create a second profile with a different name
 kx-aspe init -p my_second_profile
