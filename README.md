@@ -18,13 +18,19 @@ To manage a profile, run:
 ```sh
 # Create a new profile (with the "default" name)
 kx-aspe init
-# Add an identity claim (see directly below) to your profile
+# Add an identity claim to your profile
 kx-aspe add claim https://domain.tld
-# Upload your profile (see "How it works" below) to a ASPE server (you will be asked which one)
+# Remove an identity claim from your profile
+kx-aspe remove claim https://domain.tld
+# Upload your profile to a ASPE server (you will be asked for the domain of the server)
 kx-aspe upload
+# Remove your profile from the ASPE server it was previously uploaded to
+kx-aspe delete
 # Create a second profile with a different name
 kx-aspe init -p my_second_profile
 ```
+
+Be sure to replace `https://domain.tld` with your identity claim. For more information, visit the [Keyoxide documentation](https://docs.keyoxide.org).
 
 ### Development
 
@@ -41,8 +47,6 @@ Then run the same commands as above, but as follows
 cargo run -- init
 # ...
 ```
-
-Be sure to replace `https://domain.tld` with your identity claim. For more information, visit the [Keyoxide documentation](https://docs.keyoxide.org).
 
 ## Roadmap
 
