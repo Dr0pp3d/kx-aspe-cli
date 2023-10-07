@@ -297,7 +297,7 @@ pub fn generate_proof(matches: &ArgMatches) -> Result<(), CommandError> {
 
     let profile: AriadneProfile = Filesystem::load_profile(&id)?;
 
-    if !profile.aspe_uri.is_none() {
+    if profile.aspe_uri.is_none() {
         println!("Profile has no ASPE URI (not uploaded to a server yet).");
         return Ok(());
     }
