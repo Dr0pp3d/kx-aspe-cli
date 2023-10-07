@@ -39,6 +39,7 @@ fn cli() -> Command {
                 .about("Initialize a new profile")
                 .arg(arg!(-f --force "Overwrite an existing profile")),
         )
+        .subcommand(Command::new("export").about("Export a profile as JWS"))
         .subcommand(Command::new("inspect").about("View information about a profile"))
         .subcommand(
             Command::new("set")
@@ -123,6 +124,9 @@ async fn main() {
     match matches.subcommand() {
         Some(("init", sub_matches)) => {
             handle_command(commands::init(sub_matches));
+        }
+        Some(("export", sub_matches)) => {
+            handle_command(commands::export(sub_matches));
         }
         Some(("inspect", sub_matches)) => {
             handle_command(commands::inspect(sub_matches));

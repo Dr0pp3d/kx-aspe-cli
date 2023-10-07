@@ -127,6 +127,25 @@ pub fn inspect(matches: &ArgMatches) -> Result<(), CommandError> {
     Ok(())
 }
 
+pub fn export(matches: &ArgMatches) -> Result<(), CommandError> {
+    let id = matches
+        .get_one::<String>("profile")
+        .expect("Invalid profile id")
+        .to_string();
+
+    let mut profile: AriadneProfile = Filesystem::load_profile(&id)?;
+
+    if profile.key.keypair.is_none() {
+        let password = helpers::prompt_password();
+        profile.key = profile.key.decrypt_key(&password.unwrap())?
+    }
+
+    println!("{}", "\nProfile JWS:".bold().underline());
+    println!("{}", profile.generate_profile_jws()?);
+
+    Ok(())
+}
+
 pub fn set_name(matches: &ArgMatches) -> Result<(), CommandError> {
     let id = matches
         .get_one::<String>("profile")
