@@ -1,4 +1,5 @@
-use clap::{arg, crate_version, Command};
+use clap::{arg, crate_version, value_parser, Command};
+use clap_complete::Shell;
 use commands::CommandError;
 use owo_colors::OwoColorize;
 use serde::{Deserialize, Serialize};
@@ -114,6 +115,14 @@ fn cli() -> Command {
                 .arg(arg!(<ASPE> "The profile's ASPE identifier"))
                 .arg_required_else_help(true),
         )
+        .subcommand(
+            Command::new("completions")
+                .about("Generate shell completions")
+                .arg(
+                    arg!(<SHELL> "The shell to generate completions for")
+                        .value_parser(value_parser!(Shell))
+                ).arg_required_else_help(true),
+        )
 }
 
 #[tokio::main]
@@ -176,6 +185,9 @@ async fn main() {
         }
         Some(("receive", sub_matches)) => {
             handle_command(commands::receive(sub_matches).await);
+        }
+        Some(("completions", sub_matches)) => {
+            handle_command(commands::completions(sub_matches));
         }
         _ => {
             println!("Command was not recognized. Run `kx-aspe -h` for help.");

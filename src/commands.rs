@@ -1,4 +1,5 @@
 use clap::ArgMatches;
+use clap_complete::Shell;
 use dialoguer::{Confirm, Input};
 use owo_colors::OwoColorize;
 
@@ -317,6 +318,20 @@ pub fn generate_proof(matches: &ArgMatches) -> Result<(), CommandError> {
         "argon2-hashed proof:".bold().underline(),
         profile.generate_argon2_proof()?
     );
+
+    Ok(())
+}
+
+pub fn completions(matches: &ArgMatches) -> Result<(), CommandError> {
+    let shell = matches
+        .get_one::<Shell>("SHELL")
+        .expect("Invalid shell")
+        .to_owned();
+
+    let mut app = crate::cli();
+    let name = app.get_name().to_string();
+
+    clap_complete::generate(shell, &mut app, name, &mut std::io::stdout());
 
     Ok(())
 }
