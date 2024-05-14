@@ -16,6 +16,7 @@ path = "src/main.rs"
 [dependencies]
 bcrypt = "0.14.0"
 clap = { version = "4.2.1", features = ["derive", "cargo"] }
+clap_complete = "4.5.2"
 data-encoding = "2.4.0"
 dialoguer = "0.10.3"
 dirs = "5.0.0"
